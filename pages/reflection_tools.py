@@ -1,6 +1,6 @@
 from langchain_community.tools.tavily_search import TavilySearchResults
 
-from langgraph.graph import StateGraph,MessageGraph
+from langgraph.graph import StateGraph,MessageGraph,END
 
 from langchain_openai import ChatOpenAI
 
@@ -16,11 +16,13 @@ import streamlit as st
 
 import json
 
-# st.set_page_config(page_title="Reflection Tools", page_icon="")
+st.set_page_config(page_title="Reflection Tools", page_icon="")
 
-# st.title("Reflection Agent + Search Tool")
+st.title("Reflection Agent + Search Tool")
 
-# st.session_state["input_message"]=st.chat_input("Enter your question about health & good routine of food")
+st.session_state["input_message"]=st.chat_input("Enter your question about health & good routine of food")
+
+question_user=st.session_state["input_message"]
 
 
 # search tool
@@ -40,7 +42,7 @@ search_tool=TavilySearchResults(
 
 llm=ChatOpenAI(
     api_key="",
-    model="qwen/qwen3.8-27b",
+    model="gpt-5-nano",
     base_url="https://ai.hackclub.com/proxy/v1"
 )
 
@@ -81,10 +83,10 @@ class AnswerQuestion(BaseModel):
     reflection:Reflection=Field(description="self-critique of the answer")
     search_query:List[str]=Field(description="Queries for additional research")
 
-question="Any ideas for a healthy breakfast"
+# question="Any ideas for a healthy breakfast"
 
 
-initial_chain=first_copy|llm.bind_tools(tools=[AnswerQuestion])
+initial_chain=first_copy|llm.bind_tools(tools=[AnswerQuestion],tool_choice="AnswerQuestion")
 
 # response=initial_chain.invoke({"messages":[HumanMessage(question)]})
 # print("--- \n")
@@ -118,32 +120,37 @@ def execute_tools(state:List[BaseMessage]) -> List[BaseMessage]:
 
             tool_messages.append(
                     ToolMessage(
-                        content=json.dump(query_result),
+                        content=json.dumps(query_result),
                         tool_call_id=call_id
                     )
             )
     return tool_messages
 
 
-qs="give me a healthy dinner"
+# qs="give me a healthy dinner"
 
-response_ai= initial_chain.invoke({"messages":[HumanMessage(content=qs)]})
+# response_ai= initial_chain.invoke({"messages":[HumanMessage(content=qs)]})
 
-tool_call_in=response_ai.tool_calls[0]
+# print("****")
 
-print(tool_call_in["args"]["answer"])
+# print(response_ai.content)
 
-print(tool_call_in["args"]["reflection"])
+# print("****")
+# tool_call_in=response_ai.tool_calls[0]
 
-print(tool_call_in["args"]["search_query"])
+# print(tool_call_in["args"]["answer"])
 
-li=[qs,response_ai]
+# print(tool_call_in["args"]["reflection"])
+# print("---")
+# print(tool_call_in["args"]["search_query"])
+# print("---")
+# li=[HumanMessage(content=qs),response_ai]
 
-result_tool=execute_tools(li)
+# result_tool=execute_tools(li)
 
-li.extend(result_tool)
+# li.extend(result_tool)
 
-print(result_tool)
+# print(result_tool)
 
 revise_instructions = """Revise your previous answer using the new information, applying the rigor and evidence-based approach of Dr. David Attia.
 - Incorporate the previous critique to add clinically relevant information, focusing on mechanistic understanding and individual variability.
@@ -161,12 +168,15 @@ revisor_prompt = template_prompt.partial(first_instruction=revise_instructions)
 class ReviseAnswer(AnswerQuestion):
     """Revise your original answer to your question"""
 
-    references=list[str]=Field(description="Citations motivating your updated answer.")
+    references:list[str]=Field(description="Citations motivating your updated answer.")
 
-revisor_chain=revisor_prompt|llm
+revisor_chain=revisor_prompt|llm.bind_tools(tools=[ReviseAnswer],tool_choice="ReviseAnswer")
 
 # revise_response=revisor_chain.invoke({"messages":li})
 
+# print("---")
+# print(revise_response.tool_calls[0]["args"].keys())
+# print("---")
 MAX=4
 
 def event_loop(state:List[BaseMessage]) ->str:
@@ -176,7 +186,7 @@ def event_loop(state:List[BaseMessage]) ->str:
     num_iterations=count_tool_visits
 
     if num_iterations >= MAX:
-        return Ellipsis
+        return END
     return "execute_tools"
 
 
@@ -190,11 +200,47 @@ graph.add_node("revisor",revisor_chain)
 
 graph.set_entry_point("respond")
 
-graph.add_Edge("respond","execute_tools")
+graph.add_edge("respond","execute_tools")
 
-graph.add_conditional_edges("execute_tools",event_loop)
-
-
+graph.add_edge("execute_tools","revisor")
 
 
 
+graph.add_conditional_edges("revisor",event_loop)
+
+
+
+app=graph.compile()
+
+if question_user is not None:
+
+
+    with st.chat_message("human"):
+        st.write(question_user)
+
+    with st.spinner("wait ...."):    
+        responses = app.invoke(
+            question_user
+        )
+
+
+    # print(responses)
+
+    initial_answer = responses[1].tool_calls[0]['args']['answer']
+    # print(initial_answer)
+
+    final_answer=responses[-1].tool_calls[0]["args"]["answer"]
+    # print("/////---")
+    # print(final_answer)
+
+    printing_list=[initial_answer,final_answer]
+
+
+
+    with st.chat_message("ai"):
+        st.title("First response")
+        st.write(printing_list[0])
+
+    with st.chat_message("ai"):
+        st.title("Final response")
+        st.write(printing_list[1])
