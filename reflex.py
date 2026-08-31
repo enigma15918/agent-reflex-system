@@ -4,12 +4,12 @@ from langchain_core.messages import HumanMessage,BaseMessage,AIMessage
 
 from typing import Sequence,List
 
-from langchain_core.prompts import PromptTemplate,MessagesPlaceholder
+from langchain_core.prompts import ChatPromptTemplate,MessagesPlaceholder
 
 
 from langchain_openai import ChatOpenAI
 
-generation_template_prompt=PromptTemplate(
+generation_template_prompt=ChatPromptTemplate.from_messages(
     [
         ("system","""
 
@@ -19,7 +19,7 @@ generation_template_prompt=PromptTemplate(
     ]
 )
 
-reflection_template_prompt=PromptTemplate(
+reflection_template_prompt=ChatPromptTemplate.from_messages(
     [
         ("system","""
 
