@@ -33,3 +33,6 @@
 ### Screen Shots
 
 ![alt text](image.png)
+
+<img width="763" height="733" alt="image" src="https://github.com/user-attachments/assets/d4f09565-e7dd-4b51-b938-a9c5eea24cb3" />
+<img width="789" height="680" alt="image" src="https://github.com/user-attachments/assets/9c43cc10-c906-44e5-9b59-8ec54fae6043" />
