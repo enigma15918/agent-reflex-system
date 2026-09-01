@@ -22,6 +22,12 @@
 
 ![alt text](image.png)
 
+## Third Page
+
+- here you can create your linkedIN by system can do reflection and rewrite the post to get the best value
+
+#### Please in the page 2,3 wait for their response because it takes up much time to handle the responses
+
 
 
 
@@ -36,3 +42,6 @@
 
 <img width="763" height="733" alt="image" src="https://github.com/user-attachments/assets/d4f09565-e7dd-4b51-b938-a9c5eea24cb3" />
 <img width="789" height="680" alt="image" src="https://github.com/user-attachments/assets/9c43cc10-c906-44e5-9b59-8ec54fae6043" />
+![alt text](image-1.png)
+
+![alt text](image-2.png)
